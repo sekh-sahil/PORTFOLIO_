@@ -1,0 +1,6 @@
+import {Router} from 'express';import Project from '../models/Project.js';import {requireAdmin} from '../middleware/auth.js';
+const r=Router();const validUrl=v=>{try{const u=new URL(v);return u.protocol==='https:'||u.protocol==='http:'}catch{return false}};
+r.get('/',async(_req,res)=>{const projects=await Project.find().sort({createdAt:-1}).select('name type description technologies image liveUrl githubUrl');res.json({projects})});
+r.get('/admin',requireAdmin,async(_req,res)=>{const projects=await Project.find().sort({createdAt:-1});res.json({projects})});
+r.post('/',requireAdmin,async(req,res)=>{const name=String(req.body.name||'').trim(),liveUrl=String(req.body.liveUrl||'').trim(),githubUrl=String(req.body.githubUrl||'').trim();if(name.length<2||name.length>80||!validUrl(liveUrl)||!validUrl(githubUrl)||!githubUrl.includes('github.com/'))return res.status(400).json({message:'Enter a project name, valid deployment URL and GitHub repository URL.'});const project=await Project.create({name,liveUrl,githubUrl});res.status(201).json({project})});
+r.delete('/:id',requireAdmin,async(req,res)=>{const p=await Project.findByIdAndDelete(req.params.id);if(!p)return res.status(404).json({message:'Project not found.'});res.json({message:'Project deleted.'})});export default r;
